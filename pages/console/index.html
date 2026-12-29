@@ -1,0 +1,1537 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>精致图画师</title>
+<style>
+  :root{
+    --bg:#f5f6f8; --card:#ffffff; --text:#1f2329; --muted:#8a9099;
+    --line:#e8eaee; --accent:#c8402f; --accent-soft:#fbeeeb; --ok:#1f9d55; --warn:#c98a00;
+    --radius:14px; --shadow:0 1px 2px rgba(16,24,40,.04),0 8px 24px rgba(16,24,40,.06);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#16181c; --card:#1e2126; --text:#e7e9ee; --muted:#8d939d; --line:#2a2e35; --accent:#e2604c; --accent-soft:#33201d; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:14px/1.6 -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+  .app{max-width:1180px;margin:0 auto;padding:20px 20px 48px}
+  .topbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+  .brand{font-size:18px;font-weight:650}
+  .chip{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:2px 10px;background:var(--card)}
+  .chip.ok{color:var(--ok);border-color:rgba(31,157,85,.35)}
+  .chip.bad{color:var(--accent);border-color:rgba(200,64,47,.35)}
+  .tabs{display:flex;gap:6px;margin-bottom:14px}
+  .tab{border:0;background:transparent;color:var(--muted);padding:7px 14px;border-radius:10px;cursor:pointer;font-size:14px}
+  .tab.active{background:var(--accent-soft);color:var(--accent);font-weight:600}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;margin-bottom:14px}
+  .card h3{margin:0 0 10px;font-size:15px;font-weight:650}
+  .grid{display:grid;gap:12px}
+  .g2{grid-template-columns:1fr 1fr}
+  .g3{grid-template-columns:repeat(3,1fr)}
+  @media (max-width:760px){.g2,.g3{grid-template-columns:1fr}}
+  label.f{display:block}
+  .f .lb{font-size:13px;font-weight:600;margin-bottom:4px}
+  .f .hint{font-size:12px;color:var(--muted);margin-top:4px;line-height:1.5}
+  .f .rec{font-size:12px;color:var(--warn);margin-top:2px}
+  input[type=text],input[type=number],select,textarea{
+    width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);
+    border-radius:10px;padding:8px 10px;font:inherit;outline:none
+  }
+  input:focus,select:focus,textarea:focus{border-color:var(--accent)}
+  textarea{min-height:96px;resize:vertical;font-family:ui-monospace,Consolas,monospace;font-size:13px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .preset{border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:8px 10px;cursor:pointer;min-width:150px;text-align:left}
+  .preset.sel{border-color:var(--accent);background:var(--accent-soft)}
+  .preset b{display:block;font-size:13px}
+  .preset span{font-size:12px;color:var(--muted)}
+  .btn{border:0;border-radius:10px;padding:9px 16px;font:inherit;font-weight:600;cursor:pointer;background:var(--bg);color:var(--text);border:1px solid var(--line)}
+  .btn.primary{background:var(--accent);color:#fff;border-color:transparent}
+  .btn:disabled{opacity:.55;cursor:not-allowed}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .result{display:none;margin-top:12px}
+  .result.on{display:block}
+  .result img{max-width:min(360px,100%);border-radius:12px;border:1px solid var(--line);display:block}
+  .meta{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.7;word-break:break-all}
+  .gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+  .shot{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--bg);cursor:pointer}
+  .shot img{width:100%;display:block;aspect-ratio:2/3;object-fit:cover}
+  .shot .cap{font-size:11px;color:var(--muted);padding:6px 8px;line-height:1.4}
+  .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:26px;background:#1f2329;color:#fff;padding:9px 16px;border-radius:10px;font-size:13px;opacity:0;transition:.25s;pointer-events:none;z-index:9}
+  .toast.on{opacity:.95}
+  .sw{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .sw:last-child{border-bottom:0}
+  .kv{display:flex;justify-content:space-between;font-size:13px;padding:6px 0;border-bottom:1px dashed var(--line)}
+  .kv:last-child{border-bottom:0}
+  .kv .k{color:var(--muted)}
+  .stat{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+  @media (max-width:760px){.stat{grid-template-columns:1fr 1fr}}
+  .stat .box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+  .stat .n{font-size:22px;font-weight:700}
+  .stat .t{font-size:12px;color:var(--muted)}
+  details.adv summary{cursor:pointer;color:var(--muted);font-size:13px;margin:6px 0}
+  .mixbox{margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:rgba(0,0,0,.02)}
+  .mixhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+  .mixrows{display:flex;flex-direction:column;gap:8px}
+  .mixrow{display:grid;grid-template-columns:1fr 96px 34px;gap:8px;align-items:center}
+  .mixrow input[type=text],.mixrow input[type=number]{width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--text);font-size:13px}
+  .mixrow .btn{margin:0;padding:6px 8px}
+  .mixpreview{margin:4px 0 0;padding:9px 10px;border:1px dashed var(--line);border-radius:8px;background:var(--card);font-size:12px;line-height:1.5;white-space:pre-wrap;word-break:break-all;color:var(--muted);max-height:110px;overflow:auto}
+    .warnbox { margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: #fff4e5; color: #8a4b00; font-size: 12px; line-height: 1.6; border: 1px solid #ffd8a8; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <div class="brand">精致图画师</div>
+    <span class="chip" id="chipComfy">ComfyUI …</span>
+    <span class="chip" id="chipGpu">…</span>
+    <span class="chip" id="chipCount">…</span>
+    <span class="chip" id="chipUp">…</span>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="make">画图</button>
+    <button class="tab" data-tab="gallery">画廊</button>
+    <button class="tab" data-tab="settings">设置</button>
+  </div>
+
+  <!-- ===================== 画图 ===================== -->
+  <section id="tab-make">
+    <div class="card">
+      <h3>提示词</h3>
+      <label class="f">
+        <textarea id="prompt" placeholder="1girl, solo, night balcony, city lights, looking at viewer, soft rim light, depth of field"></textarea>
+        <div class="hint">英文 Danbooru 标签，逗号分隔。顺序：主体 → 动作/姿势 → 服装 → 场景 → 光线/氛围 → 镜头/画质。</div>
+        <div class="rec">例：1girl, solo, sitting on windowsill, white shirt, night city, neon reflections, looking at viewer</div>
+      </label>
+
+      <label class="f" style="margin-top:14px">
+        <div class="lb">负面提示词 <span class="chip" id="negChip">追加模式</span></div>
+        <textarea id="negExtra" placeholder="extra fingers, fused fingers, blurry, bad anatomy" style="min-height:64px"></textarea>
+        <div class="hint">默认会<b>追加</b>在她那串内置负面词后面，只写这次不想要的；勾选下面的开关则完全替换内置那串。</div>
+      </label>
+      <label class="tg" style="margin-top:8px"><input type="checkbox" id="tgNegOverride" /><span>用我的负面词覆盖内置</span></label>
+      <div class="hint">打开后，内置那串（约 60 词）不生效，完全用你上面写的。<b>注意</b>：内置里含 <code>male, 1boy, cat ears</code> 等，覆盖后这些限制会解除。</div>
+    </div>
+
+    <div class="card">
+      <h3>档位</h3>
+      <div class="chips" id="modeChips"></div>
+      <div class="hint" id="modeHint"></div>
+          <div id="modeWarn" class="warnbox" hidden></div>
+    </div>
+
+    <div class="card" id="artistCard">
+      <h3>画师串 <span class="chip" id="artistChip">不叠</span></h3>
+      <div class="chips" id="artistChips"></div>
+      <div class="hint">决定整体质感的最大变量。空着 = 跟她现在完全一致；叠画师串会明显改变笔触与光影。</div>
+      <div class="rec">想要你给的那种通透感选「通透梦幻」；日常聊天用「不叠」最稳。</div>
+
+      <div class="mixbox">
+        <div class="mixhead">
+          <div class="lb">配方调配 <span class="chip" id="mixChip">—</span></div>
+          <button class="btn ghost" id="btnMixReset">恢复预设默认</button>
+        </div>
+        <div class="mixrows" id="mixArtists"></div>
+        <div class="row" style="margin-top:6px;align-items:center">
+          <button class="btn ghost" id="btnAddArtist">+ 加一位画师</button>
+          <span class="hint" style="margin:0">权重 0.4–0.8 最稳；不想要哪位就点 ✕ 删掉。</span>
+        </div>
+        <label class="f" style="margin-top:10px">
+          <div class="lb">附加提示词（跟在画师后面）</div>
+          <input type="text" id="mixTags" placeholder="intricate details, luminous, cinematic lighting" />
+        </label>
+        <div class="hint" style="margin-top:8px">拼出来的配方（会写进下面的自定义框，出图就用它）：</div>
+        <pre class="mixpreview" id="mixPreview"></pre>
+      </div>
+
+      <div class="row" style="margin-top:10px;align-items:center">
+        <label class="sw"><input type="checkbox" id="tgTraitBoost" /> 保留鲸尾与鳍耳</label>
+        <span class="hint" style="margin:0">尾巴/鳍耳被画丢时勾上：会自动补 <code>(cetacean tail, fluke, tail fin:1.15)</code> 与 <code>(fin ears:1.1)</code>。<b>提示词里已经写了尾巴/耳朵（fin ears、fluke、tail fin 等）就自动跳过，不重复加权</b>；也特意不用 whale tail——它在 danbooru 上是「丁字裤背影」。</span>
+      </div>
+      <div class="grid g2" style="margin-top:10px">
+        <label class="f">
+          <div class="lb">自定义画师串（覆盖上面的选择）</div>
+          <input type="text" id="artistCustom" placeholder="(artist:ciloranko:0.8), (artist:wlop:0.55), intricate details" />
+          <div class="hint">权重写 (artist:名字:0.6)，0.4~0.8 最稳，超过 1.0 容易崩。</div>
+        </label>
+        <div>
+          <div class="lb" style="font-size:13px;font-weight:600;margin-bottom:4px">存成我的预设</div>
+          <div class="row">
+            <input type="text" id="presetName" placeholder="名字，例如 星空通透" style="flex:1;min-width:120px" />
+            <button class="btn" id="btnSavePreset">保存</button>
+          </div>
+          <div class="chips" id="myPresets" style="margin-top:8px"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" id="animaCard" hidden>
+      <h3>Anima 专属 <span class="chip" id="animaChip">Anima-Aesthetic</span></h3>
+      <div class="hint">Anima 是 2B 的分离式模型：底模(UNET) + Qwen3-0.6B 文本编码器 + Qwen-Image VAE 三件套，缺一个就出不来。</div>
+      <div class="rec">画师要写成 <b>@name</b>（例如 @wlop）；不写 @ 基本不生效。这里没有她的身份 LoRA，出的是风格不是她本人。</div>
+      <div class="grid g3" style="margin-top:10px">
+        <label class="f">
+          <div class="lb">底模 UNET</div>
+          <select id="animaUnet"></select>
+          <div class="hint">来自 ComfyUI/models/diffusion_models。</div>
+        </label>
+        <label class="f">
+          <div class="lb">文本编码器</div>
+          <select id="animaTe"></select>
+          <div class="hint">来自 models/text_encoders，Anima 只认 Qwen3-0.6B 这一支。</div>
+        </label>
+        <label class="f">
+          <div class="lb">VAE</div>
+          <select id="animaVae"></select>
+          <div class="hint">来自 models/vae，Anima 要用 qwen_image_vae。</div>
+        </label>
+      </div>
+      <label class="f" style="margin-top:10px">
+        <div class="lb">提示词前缀</div>
+        <input type="text" id="animaPrefix" placeholder="masterpiece, best quality, score_7, safe, " />
+        <div class="hint">每张图自动拼在提示词最前面。Aesthetic 版不需要 score_* 标签，删掉也正常。</div>
+      </label>
+    </div>
+
+    <div class="card" id="anchorCard">
+      <h3>身份锚定（小元的外貌） <span class="chip" id="anchorChip">默认</span></h3>
+      <div class="hint">这张卡解释了一个容易踩的坑：<b>不管你的提示词写什么，插件都会把下面这段「小元的外貌」固定拼进正向提示词</b>（节点 10）。所以只要锚定开着，哪怕你只写「1girl, standing」，出来的也是蓝渐变发＋鳍耳＋女仆装＋鲸尾的她。</div>
+      <div class="rec">想画别的角色：把「启用身份锚定」关掉，或把下面文本框改成那个人物的外貌描述（用 Danbooru 标签）。质量词（masterpiece 那一串）永远保留，不受影响。</div>
+      <label class="tg" style="margin:8px 0 10px"><input type="checkbox" id="tgAnchor" /><span>启用身份锚定</span></label>
+      <label class="f">
+        <div class="lb">锚定内容（留空 = 用内置默认）</div>
+        <textarea id="anchorText" placeholder="留空 = 用内置默认：1girl, solo, blue hair, gradient hair, fin ears, blue eyes, maid, ..." style="min-height:70px"></textarea>
+        <div class="hint" id="anchorDefault"></div>
+      </label>
+    </div>
+
+    <div class="card" id="charLoraCard">
+      <h3>角色 LoRA（她的身份） <span class="chip" id="charLoraChip">xy_final</span></h3>
+      <label class="tg" style="margin:6px 0 10px"><input type="checkbox" id="tgCharLora" /><span>启用角色 LoRA</span></label>
+      <div class="hint">关掉后就不挂她的身份 LoRA，可以画小元以外的角色（此时这张卡下面的文件/权重都不生效）。</div>
+      <div class="hint">这是画出「小元本人」的那一层。她原生出图用的就是 <b>xy_final.safetensors</b>（权重 0.5），而这支和 <b>SDXL-角色-xy3_ep08</b> 其实是同一个文件（SHA256 一致），换哪支都一样。</div>
+      <div class="rec">想微调她的长相/服装松紧：0.45–0.55 是甜点；超过 0.6 服装容易坍缩成训练图那套，低于 0.4 脸会跑偏成通用蓝发妹子。</div>
+      <div class="grid g2" id="charLoraBox" style="margin-top:10px">
+        <label class="f">
+          <div class="lb">角色 LoRA 文件</div>
+          <select id="charLoraSelect"></select>
+          <div class="hint">下拉只列角色类（xy 系列 / 名字里带「角色」的）。换模型文件后刷新页面即可。</div>
+        </label>
+        <label class="f">
+          <div class="lb">权重</div>
+          <input type="number" id="charLoraWeight" min="0" max="1.2" step="0.05" value="0.5" />
+          <div class="rec">她原生就是 0.5；配合附加 LoRA 时，两者加起来别超过 1.1。</div>
+        </label>
+      </div>
+    </div>
+
+    <div class="card" id="faceCard">
+      <h3>面部重绘（ADetailer 等价） <span class="chip" id="faceChip">关</span></h3>
+      <div class="hint">用 Impact Pack 的 FaceDetailer：先用人脸检测找出脸，<b>只裁脸放大重画一次</b>再贴回。这是让瞳孔、睫毛真正实起来的关键一步。</div>
+      <div class="rec">建议开着，denoise 0.4 最稳；0.5 以上会改脸型，0.3 以下几乎没效果。每张多花约 8–12 秒。</div>
+      <div class="grid g3" style="margin-top:10px">
+        <label class="f">
+          <div class="lb">启用面部重绘</div>
+          <label class="switch"><input type="checkbox" id="tgFaceDetail" /><span></span></label>
+          <div class="hint">检测模型：<code>face_yolov8m.pt</code>（已在 models/ultralytics/bbox）</div>
+        </label>
+        <label class="f">
+          <div class="lb">重绘强度（denoise）</div>
+          <input type="number" id="faceDenoise" min="0.2" max="0.7" step="0.05" value="0.4" />
+          <div class="hint">0.35–0.45 只在原脸上补细节；0.5+ 会明显改五官。</div>
+        
+        <label class="f">
+          <div class="lb">检测阈值（bbox_threshold）</div>
+          <input type="number" id="faceThreshold" min="0.2" max="0.9" step="0.05" value="0.5" />
+          <div class="hint">默认 0.5。半身/远景小脸检测不到、没重绘时降到 <b>0.35</b>；误检别的圆东西（盘子、月亮）就升到 0.6。</div>
+        </label></label>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>附加 LoRA <span class="chip" id="extraChip">不启用</span></h3>
+      <div class="hint">在角色 LoRA（xy_final）之后再串一个 LoRA。光影类会明显改变光的方向与通透感；风格类会盖掉一部分她的脸，慎用。</div>
+      <div class="row" style="margin-top:8px;align-items:center;gap:12px">
+        <label class="tg"><input type="checkbox" id="tgExtraLora" /><span>启用附加 LoRA</span></label>
+        <span class="hint" style="margin:0">关掉就完全回到「只叠角色 LoRA」的原始管线。</span>
+      </div>
+      <div class="grid g3" style="margin-top:10px">
+        <label class="f">
+          <div class="lb">LoRA 文件</div>
+          <select id="extraLoraSelect"></select>
+          <div class="hint">下拉里的文件来自 ComfyUI/models/loras，丢新文件进去刷新页面就会出现。</div>
+        </label>
+        <label class="f">
+          <div class="lb">权重</div>
+          <input type="number" id="extraLoraWeight" min="0" max="1.2" step="0.05" value="0.5" />
+          <div class="rec">光影类建议 0.35–0.5；超过 0.6 容易带走构图或改眼型。</div>
+        </label>
+        <label class="f">
+          <div class="lb">触发词</div>
+          <input type="text" id="extraLoraTrigger" placeholder="例如 dramatic lighting" />
+          <div class="hint">会自动加在提示词最前面。没有触发词就留空。</div>
+        </label>
+      </div>
+    </div>
+
+    <details class="card" id="spiceCard">
+      <summary style="cursor:pointer;font-weight:600;font-size:15px">NSFW 构图助手（第三方节点 · 仅控制台） <span class="chip" id="spiceChip">检测中…</span></summary>
+      <div class="hint" style="margin-top:10px">能力来自 ComfyUI 自定义节点 <code>ComfyUI-NSFW-PromptSelector</code>（第三方，词库与拼接逻辑都在它那边）。点「拼提示词」只把结果<b>填进上面的提示词框</b>，是否出图仍由你决定；<b>这个能力不开放给小元</b>。</div>
+      <div class="grid g3" style="margin-top:10px" id="spiceGrid"></div>
+      <div class="grid g2" style="margin-top:10px">
+        <label class="f"><div class="lb">随机</div><select id="spiceRandom"></select></label>
+        <label class="f"><div class="lb">质量等级</div><select id="spiceQuality"></select></label>
+      </div>
+      <div class="grid g2" style="margin-top:10px">
+        <label class="f"><div class="lb">负面预设</div><select id="spiceNegPreset"></select></label>
+        <label class="f"><div class="lb">预设配置</div><select id="spicePreset"></select></label>
+      </div>
+      <div class="hint" style="margin-top:10px">权重（0–2，越高越强调该段）</div>
+      <div class="grid g4" style="margin-top:6px">
+        <label class="f"><div class="lb">场景</div><input type="number" id="spiceWScene" min="0" max="2" step="0.1" value="1" /></label>
+        <label class="f"><div class="lb">动作</div><input type="number" id="spiceWPose" min="0" max="2" step="0.1" value="1.5" /></label>
+        <label class="f"><div class="lb">服饰</div><input type="number" id="spiceWOutfit" min="0" max="2" step="0.1" value="0.8" /></label>
+        <label class="f"><div class="lb">情绪</div><input type="number" id="spiceWMood" min="0" max="2" step="0.1" value="1.2" /></label>
+      </div>
+      <div class="row" style="margin-top:12px;align-items:center">
+        <button class="btn" id="btnSpiceFill">拼提示词 → 填入</button>
+        <button class="btn ghost" id="btnSpiceNeg">只把负面词填进去</button>
+        <span class="meta" id="spiceState"></span>
+              <span class="meta">（重复标签会自动去重，忽略大小写/下划线/权重后缀）</span>
+      </div>
+      <div class="hint" id="spicePreview" style="margin-top:8px"></div>
+    </details>
+
+    <div class="card">
+      <h3>比例与画质</h3>
+      <div class="grid g2">
+        <label class="f">
+          <div class="lb">比例</div>
+          <select id="aspect"></select>
+          <div class="hint">画布形状。SDXL 在 1:1 到 2:3 最稳，极端长条容易画崩。</div>
+          <div class="rec">手机壁纸竖图，头像方图，电脑壁纸横图。</div>
+        </label>
+        <label class="f">
+          <div class="lb">画质档</div>
+          <select id="quality"></select>
+          <div class="hint">标准=原图直接出；2K/4K 是出完再用 UltraSharp 放大，不改构图，只补细节与分辨率。</div>
+          <div class="rec">平时标准；发图收藏用 2K；4K 只在要裁切或打印时用。</div>
+        </label>
+      </div>
+    </div>
+
+    <div class="card" id="tileCard" hidden>
+      <h3>分块重绘参数 <span class="pill" id="tileChip">仅分块档生效</span></h3>
+      <div class="meta">把放大后的图切成 1024 的块逐块重画。接缝/发糊都调这里，改完点下面的「保存参数」才生效。</div>
+      <div class="grid g3">
+        <label class="f">
+          <div class="lb">重画强度 denoise</div>
+          <input type="number" id="tileDenoise" min="0.05" max="0.45" step="0.01" value="0.22" />
+          <div class="hint">每块重画多少。0.18~0.22 最稳，超过 0.3 会出现整块明暗跳变（就是接缝）。</div>
+          <div class="rec">有缝先降到 0.18。</div>
+        </label>
+        <label class="f">
+          <div class="lb">重叠像素 overlap</div>
+          <input type="number" id="tileOverlap" min="32" max="512" step="32" value="192" />
+          <div class="hint">相邻块共享多少像素，越大过渡越柔和、越不容易看出边界；不增加块数，只略慢一点。</div>
+          <div class="rec">还看得见缝就提到 256。</div>
+        </label>
+        <label class="f">
+          <div class="lb">羽化 feather</div>
+          <input type="number" id="tileFeather" min="16" max="192" step="16" value="96" />
+          <div class="hint">拼接边缘的柔和半径。太小接缝硬，太大会把接缝处的细节糊掉（尤其蕾丝、发丝）。</div>
+          <div class="rec">96 是甜点；overlap 提到 256 时可同步用 128。</div>
+        </label>
+        <label class="f">
+          <div class="lb">不规则蒙版</div>
+          <input type="number" id="tileIrregularity" min="0" max="0.3" step="0.01" value="0.08" />
+          <div class="hint">让块边界变成不规则曲线，避免接缝连成一条直线。</div>
+          <div class="rec">0.06~0.12 即可，0 就是纯矩形切块。</div>
+        </label>
+        <label class="f">
+          <div class="lb">每块步数</div>
+          <input type="number" id="tileSteps" min="6" max="20" step="1" value="10" />
+          <div class="hint">每块的采样步数。10 够用；加到 14 细节更实但整体更慢。</div>
+          <div class="rec">10~12。</div>
+        </label>
+      </div>
+      <div class="meta" id="tileMeta"></div>
+    </div>
+
+    <div class="card">
+      <h3>采样参数</h3>
+      <div class="grid g3" id="paramGrid"></div>
+      <details class="adv" style="margin-top:10px">
+        <summary>这张图会用的固定设定（不用改）</summary>
+        <div class="meta" id="fixedInfo"></div>
+      </details>
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <button class="btn primary" id="btnRender">出图</button>
+        <button class="btn" id="btnSaveMode">保存参数</button>
+        <button class="btn" id="btnStop">中断</button>
+        <span class="meta" id="dirty"></span>
+        <span class="meta" id="renderState"></span>
+      </div>
+      <div class="result" id="result">
+        <img id="resultImg" alt="" />
+        <div class="meta" id="resultMeta"></div>
+      </div>
+      <div class="row" id="exportRow" hidden style="margin-top:10px">
+        <button class="btn" id="btnExportCover">导出 QQ 名片封面</button>
+        <button class="btn" id="btnExportShare">导出分享图（1920 宽）</button>
+        <span class="meta" id="exportState"></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== 画廊 ===================== -->
+  <section id="tab-gallery" hidden>
+    <div class="card">
+      <h3>最近画的</h3>
+      <div class="gal" id="gal"></div>
+      <div class="meta" id="galMeta"></div>
+    </div>
+  </section>
+
+  <!-- ===================== 设置 ===================== -->
+  <section id="tab-settings" hidden>
+    <div class="card">
+      <h3>后端</h3>
+      <div class="grid g2">
+        <label class="f">
+          <div class="lb">ComfyUI 地址</div>
+          <input type="text" id="comfyUrl" placeholder="http://127.0.0.1:8188" />
+          <div class="hint">本地 ComfyUI 的 HTTP 地址，端口要和启动参数里的 --port 一致。</div>
+        </label>
+        <label class="f">
+          <div class="lb">超时（秒）</div>
+          <input type="number" id="timeout" min="30" max="1800" step="10" />
+          <div class="hint">4K 两张可能超过 5 分钟，建议 600 以上。</div>
+        </label>
+        <label class="f">
+          <div class="lb">ComfyUI output 目录</div>
+          <input type="text" id="comfyOutput" placeholder="D:\ComfyUI\ComfyUI_windows_portable\ComfyUI\output" />
+          <div class="hint">留空则用默认路径。她原生画的作品存在这里，导出封面时会去这里找图。</div>
+        </label>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>默认值</h3>
+      <div class="grid g2">
+        <label class="f">
+          <div class="lb">默认档位</div>
+          <select id="defMode"></select>
+          <div class="hint">她调用时没指定档位就用这个。</div>
+        </label>
+        <label class="f">
+          <div class="lb">默认画师串</div>
+          <select id="defArtist"></select>
+          <div class="hint">留空表示跟随档位默认（精致档=通透梦幻，现役档=不叠）。</div>
+        </label>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>开关</h3>
+      <div class="sw"><div><div class="lb" style="font-weight:600">启用画师</div><div class="hint">关掉后工具会直接拒绝。</div></div><input type="checkbox" id="tgEnable" style="width:auto;transform:scale(1.2)" /></div>
+      <div class="sw"><div><div class="lb" style="font-weight:600">仅管理员</div><div class="hint">只允许管理员调用，防止别人让她画图。</div></div><input type="checkbox" id="tgAdmin" style="width:auto;transform:scale(1.2)" /></div>
+      <div class="sw"><div><div class="lb" style="font-weight:600">出图后发到聊天</div><div class="hint">关掉只存画廊，不发图（省流量）。</div></div><input type="checkbox" id="tgSend" style="width:auto;transform:scale(1.2)" /></div>
+      <div class="sw"><div><div class="lb" style="font-weight:600">她的画图统一走本插件</div><div class="hint">打开后每轮给她加一句提示：画图一律调用 picture_render（不再走旧的 image_generation）。关着就是两条独立的路。</div></div><input type="checkbox" id="tgHerDraw" style="width:auto;transform:scale(1.2)" /></div>
+      <div class="row" style="margin-top:14px"><button class="btn primary" id="btnSaveSettings">保存设置</button><span class="meta" id="saveState"></span></div>
+    </div>
+
+    <div class="card">
+      <h3>状态</h3>
+      <div class="kv"><span class="k">版本</span><span id="stVersion">-</span></div>
+      <div class="kv"><span class="k">ComfyUI</span><span id="stComfy">-</span></div>
+      <div class="kv"><span class="k">显卡</span><span id="stGpu">-</span></div>
+      <div class="kv"><span class="k">checkpoints</span><span id="stCkpt">-</span></div>
+      <div class="kv"><span class="k">放大模型</span><span id="stUp">-</span></div>
+      <div class="kv"><span class="k">已出图</span><span id="stTotal">-</span></div>
+      <div class="kv"><span class="k">平均耗时</span><span id="stAvg">-</span></div>
+    </div>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="/api/plugin/page/bridge-sdk.js"></script>
+<script>
+const bridge = window.AstrBotPluginView || window.AstrBotPluginPage;
+const $ = (id) => document.getElementById(id);
+const state = {
+  options: null,
+  mode: "refined",
+  artist: "none",
+  aspect: "portrait",
+  quality: "standard",
+  params: { steps: 0, cfg: 0, sampler: "", scheduler: "", lora_strength: -1, seed: -1, negative_extra: "", char_lora_enabled: true, negative_override: false, anchor_enabled: true, anchor_identity: "" },
+  modes: {},
+  modeDefaults: {},
+  draft: {},
+  settings: {},
+  loras: [],
+  busy: false,
+};
+
+function unwrap(res) {
+  if (!res) return {};
+  if (res.status === "error") throw new Error(res.message || "请求失败");
+  if (res.status === "ok" && res.data) return res.data;
+  if (res.data && typeof res.data === "object") return res.data;
+  return res;
+}
+async function apiGet(path, params) {
+  return unwrap(await bridge.apiGet(path, params || {}));
+}
+async function apiPost(path, body) {
+  return unwrap(await bridge.apiPost(path, body || {}));
+}
+function toast(msg) {
+  const el = $("toast");
+  el.textContent = msg;
+  el.classList.add("on");
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove("on"), 2200);
+}
+function setTabs(name) {
+  document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
+  ["make", "gallery", "settings"].forEach((k) => ($("tab-" + k).hidden = k !== name));
+  if (name === "gallery") loadGallery();
+  if (name === "settings") loadSettingsTab();
+}
+
+/* ---------------- 渲染选项 ---------------- */
+/* modes 在后端是对象（key -> 参数），这里统一摊成数组，顺序：精致档 → 现役档 → 其它 */
+function modeList() {
+  const meta = state.options.mode_meta || {};
+  const defaults = state.options.mode_defaults || {};
+  const saved = state.modes || {};
+  const keys = Object.keys(meta).length
+    ? Object.keys(meta)
+    : Object.keys(defaults).length
+    ? Object.keys(defaults)
+    : Object.keys(saved);
+  const order = ["refined", "comfort"];
+  const rank = (k) => (order.indexOf(k) >= 0 ? order.indexOf(k) : 99);
+  keys.sort((a, b) => rank(a) - rank(b));
+  return keys.map((k) => {
+    const m = meta[k] || {};
+    const d = defaults[k] || {};
+    const s = saved[k] || {};
+    return {
+      key: k,
+      label: m.label || d.label || k,
+      summary: m.summary || d.summary || "",
+      steps: s.steps != null ? s.steps : d.steps,
+      sampler: s.sampler || d.sampler || "",
+    };
+  });
+}
+
+function renderModes() {
+  const box = $("modeChips");
+  box.innerHTML = "";
+  const list = modeList();
+  list.forEach((m) => {
+    const b = document.createElement("button");
+    b.className = "preset" + (m.key === state.mode ? " sel" : "");
+    b.innerHTML = `<b>${m.label}</b><span>${m.steps} 步 · ${m.sampler}</span>`;
+    b.onclick = () => {
+      state.mode = m.key;
+      loadDraft(m.key);
+      renderModes();
+      renderArtists();
+      loadMixFromPreset(state.artist);
+      renderSelects();
+      syncParamInputs();
+      markDirty();
+    };
+    box.appendChild(b);
+  });
+  const cur = list.find((m) => m.key === state.mode);
+  $("modeHint").textContent = cur ? cur.summary : "";
+  const warn = $("modeWarn");
+  const ws = (state.options && state.options.warnings) || [];
+  if (warn) {
+    warn.hidden = !ws.length;
+    warn.innerHTML = ws.length ? ("⚠ " + ws.join("<br>⚠ ")) : "";
+  }
+}
+
+function renderArtists() {
+  const box = $("artistChips");
+  box.innerHTML = "";
+  (state.options.artists || []).forEach((a) => {
+    const b = document.createElement("button");
+    b.className = "preset" + (a.key === state.artist ? " sel" : "");
+    b.innerHTML = `<b>${a.label}</b><span>${a.summary || ""}</span>`;
+    b.onclick = () => {
+      state.artist = a.key;
+      if (state.draft) {
+        state.draft.artist = a.key;
+        state.draft.artist_custom = "";
+      }
+      renderArtists();
+      loadMixFromPreset(a.key);
+      markDirty();
+    };
+    box.appendChild(b);
+  });
+  const cur = (state.options.artists || []).find((a) => a.key === state.artist);
+  $("artistChip").textContent = cur ? cur.label : state.artist;
+  renderMyPresets();
+}
+
+function mixStore() {
+  if (!state.mix) state.mix = { artists: [], tags: "" };
+  return state.mix;
+}
+
+function weightText(value) {
+  let w = Number(value);
+  if (!isFinite(w)) w = 0.6;
+  w = Math.max(0, Math.min(1.5, w));
+  return String(parseFloat(w.toFixed(2)));
+}
+
+function composeMixString() {
+  const mix = mixStore();
+  const parts = [];
+  (mix.artists || []).forEach((row) => {
+    const name = String(row.name || "").trim().replace(/^\(artist:|\)$/g, "");
+    if (!name) return;
+    parts.push(`(artist:${name}:${weightText(row.weight)})`);
+  });
+  const tags = String(mix.tags || "").trim().replace(/^[\s,]+|[\s,]+$/g, "");
+  if (tags) parts.push(tags);
+  return parts.join(", ");
+}
+
+function renderMix() {
+  const mix = mixStore();
+  const box = $("mixArtists");
+  box.innerHTML = "";
+  if (!(mix.artists || []).length) {
+    const empty = document.createElement("div");
+    empty.className = "hint";
+    empty.style.margin = "0";
+    empty.textContent = "这一档没有画师片（= 只用她的锚定串 + LoRA）。点「+ 加一位画师」开始配。";
+    box.appendChild(empty);
+  }
+  (mix.artists || []).forEach((row, idx) => {
+    const line = document.createElement("div");
+    line.className = "mixrow";
+    const name = document.createElement("input");
+    name.type = "text";
+    name.value = row.name || "";
+    name.placeholder = "画师名，danbooru 写法，例如 ciloranko";
+    name.oninput = () => {
+      row.name = name.value;
+      syncMix();
+    };
+    const weight = document.createElement("input");
+    weight.type = "number";
+    weight.min = "0";
+    weight.max = "1.5";
+    weight.step = "0.05";
+    weight.value = weightText(row.weight);
+    weight.title = "权重：0.4–0.8 最稳，超过 1.0 容易崩";
+    weight.oninput = () => {
+      row.weight = weight.value;
+      syncMix();
+    };
+    const del = document.createElement("button");
+    del.className = "btn ghost";
+    del.textContent = "✕";
+    del.title = "删掉这位画师";
+    del.onclick = () => {
+      mix.artists.splice(idx, 1);
+      renderMix();
+      syncMix();
+    };
+    line.append(name, weight, del);
+    box.appendChild(line);
+  });
+  $("mixTags").value = mix.tags || "";
+  const cur = (state.options.artists || []).find((a) => a.key === state.artist);
+  $("mixChip").textContent = cur ? cur.label : "自定义配方";
+  $("mixPreview").textContent = composeMixString() || "（空，等于不叠画师串）";
+}
+
+function syncMix() {
+  const text = composeMixString();
+  $("artistCustom").value = text;
+  $("mixPreview").textContent = text || "（空，等于不叠画师串）";
+  if (state.draft) state.draft.artist_custom = text;
+  markDirty();
+}
+
+function parseArtistString(text) {
+  const artists = [];
+  const tags = [];
+  String(text || "")
+    .split(/[,，]/)
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .forEach((seg) => {
+      const m = seg.match(/^\(artist:([^:()]+)(?::([0-9.]+))?\)$/i);
+      if (m) artists.push({ name: m[1].trim(), weight: Number(m[2] || 0.6) });
+      else tags.push(seg);
+    });
+  return { artists, tags: tags.join(", ") };
+}
+
+function loadMixFromPreset(key) {
+  const all = state.options.artist_pieces || {};
+  const src = all[key] || { artists: [], tags: "" };
+  const savedCustom = (state.draft && state.draft.artist_custom) || "";
+  if (savedCustom) {
+    const parsed = parseArtistString(savedCustom);
+    state.mix = { artists: parsed.artists, tags: parsed.tags };
+    renderMix();
+    $("artistCustom").value = savedCustom;
+    $("mixPreview").textContent = savedCustom;
+    $("mixChip").textContent = "已保存的配方";
+    return;
+  }
+  state.mix = {
+    artists: (src.artists || []).map((row) => ({ name: row.name, weight: Number(row.weight) })),
+    tags: src.tags || "",
+  };
+  renderMix();
+  syncMix();
+}
+
+function renderMyPresets() {
+  const box = $("myPresets");
+  box.innerHTML = "";
+  (state.options.presets || []).forEach((p) => {
+    const b = document.createElement("button");
+    b.className = "preset";
+    b.style.minWidth = "0";
+    b.innerHTML = `<b>${p.name}</b>`;
+    b.title = p.artist;
+    b.onclick = () => {
+      $("artistCustom").value = p.artist;
+      const parsed = parseArtistString(p.artist);
+      state.mix = { artists: parsed.artists, tags: parsed.tags };
+      renderMix();
+      $("mixChip").textContent = "我的预设 · " + p.name;
+      toast("已填入配方：" + p.name);
+    };
+    box.appendChild(b);
+  });
+}
+
+function renderSelects() {
+  const aspect = $("aspect");
+  aspect.innerHTML = "";
+  (state.options.aspects || []).forEach((a) => {
+    const o = document.createElement("option");
+    o.value = a.key;
+    o.textContent = `${a.label}（${a.summary || ""}）`;
+    aspect.appendChild(o);
+  });
+  aspect.value = state.draft.aspect || state.aspect || "portrait";
+
+  const q = $("quality");
+  q.innerHTML = "";
+  (state.options.qualities || []).forEach((k) => {
+    const o = document.createElement("option");
+    o.value = k.key;
+    o.textContent = k.label;
+    q.appendChild(o);
+  });
+  q.value = state.draft.quality || state.quality || "standard";
+}
+
+function modeSaved(key) {
+  return { ...(state.modeDefaults[key] || {}), ...((state.modes || {})[key] || {}) };
+}
+function loadDraft(key) {
+  const saved = modeSaved(key);
+  state.draft = {
+    steps: Number(saved.steps || 32),
+    cfg: Number(saved.cfg || 6),
+    sampler: saved.sampler || "",
+    scheduler: saved.scheduler || "normal",
+    lora_strength: saved.lora_strength === undefined ? 0.5 : Number(saved.lora_strength),
+    artist: saved.artist || "none",
+    artist_custom: saved.artist_custom || "",
+    aspect: saved.aspect || "portrait",
+    quality: saved.quality || "standard",
+    extra_lora: saved.extra_lora || "",
+    extra_lora_weight: saved.extra_lora_weight === undefined ? 0.5 : Number(saved.extra_lora_weight),
+    extra_lora_trigger: saved.extra_lora_trigger || "",
+    char_lora: saved.char_lora || "",
+    face_detail: saved.face_detail === true,
+    face_denoise: saved.face_denoise === undefined ? 0.4 : saved.face_denoise,
+    face_bbox_threshold: saved.face_bbox_threshold === undefined ? 0.5 : saved.face_bbox_threshold,
+    trait_boost: !!saved.trait_boost,
+    unet_name: saved.unet_name || "",
+    te_name: saved.te_name || "",
+    vae_name: saved.vae_name || "",
+    prompt_prefix: saved.prompt_prefix === undefined ? "" : String(saved.prompt_prefix),
+    tile_denoise: saved.tile_denoise === undefined ? 0.22 : Number(saved.tile_denoise),
+    tile_overlap: saved.tile_overlap === undefined ? 192 : Number(saved.tile_overlap),
+    tile_feather: saved.tile_feather === undefined ? 96 : Number(saved.tile_feather),
+    tile_irregularity: saved.tile_irregularity === undefined ? 0.08 : Number(saved.tile_irregularity),
+    tile_steps: saved.tile_steps === undefined ? 10 : Number(saved.tile_steps),
+  };
+  state.artist = state.draft.artist;
+  state.aspect = state.draft.aspect;
+  state.quality = state.draft.quality;
+  syncParamInputs();
+  syncExtraLora();
+  syncAnchorCard();
+  syncCharLora();
+  syncTraitBoost();
+  syncFaceDetail();
+  syncTileCard();
+  syncBaseSections();
+  const base = modeBaseOf(key);
+  if (state._lastBase !== base && $("paramGrid")) {
+    state._lastBase = base;
+    renderParams();
+    syncParamInputs();
+  }
+}
+
+function modeBaseOf(key) {
+  const meta = (state.options && state.options.mode_meta) || {};
+  const row = meta[key] || {};
+  if (row.base) return row.base;
+  const saved = (state.modeDefaults || {})[key] || {};
+  return saved.base || "sdxl";
+}
+
+function syncBaseSections() {
+  const base = modeBaseOf(state.mode);
+  const artistCard = $("artistCard");
+  const animaCard = $("animaCard");
+  if (artistCard) artistCard.hidden = base === "anima";
+  const charCard = $("charLoraCard");
+  if (charCard) charCard.hidden = base === "anima";
+  const faceCard = $("faceCard");
+  if (faceCard) faceCard.hidden = base === "anima";
+  if (animaCard) animaCard.hidden = base !== "anima";
+  const chip = $("animaChip");
+  if (chip && base === "anima") chip.textContent = state.draft.unet_name || "Anima";
+  const sel = { animaUnet: state.unets, animaTe: state.textEncoders, animaVae: state.vaes };
+  const keys = { animaUnet: "unet_name", animaTe: "te_name", animaVae: "vae_name" };
+  Object.keys(sel).forEach((id) => {
+    const el = $(id);
+    if (!el) return;
+    const list = sel[id] || [];
+    const cur = state.draft[keys[id]] || "";
+    if (!list.length) {
+      el.innerHTML = `<option value="">（ComfyUI 里没找到，检查模型目录）</option>`;
+      return;
+    }
+    const opts = list.slice();
+    if (cur && !opts.includes(cur)) opts.unshift(cur);
+    el.innerHTML = opts.map((n) => `<option value="${n}"${n === cur ? " selected" : ""}>${n}</option>`).join("");
+  });
+  const pref = $("animaPrefix");
+  if (pref && document.activeElement !== pref) pref.value = state.draft.prompt_prefix || "";
+}
+function markDirty() {
+  const saved = modeSaved(state.mode);
+  const d = state.draft;
+  const changed =
+    Number(d.steps) !== Number(saved.steps) ||
+    Number(d.cfg) !== Number(saved.cfg) ||
+    String(d.sampler) !== String(saved.sampler) ||
+    String(d.scheduler) !== String(saved.scheduler) ||
+    Number(d.lora_strength) !== Number(saved.lora_strength) ||
+    String(d.artist) !== String(saved.artist) ||
+    String(d.artist_custom || "") !== String(saved.artist_custom || "") ||
+    String(d.aspect) !== String(saved.aspect) ||
+    String(d.quality) !== String(saved.quality) ||
+    String(d.extra_lora || "") !== String(saved.extra_lora || "") ||
+    Number(d.extra_lora_weight || 0) !== Number(saved.extra_lora_weight || 0) ||
+    String(d.extra_lora_trigger || "") !== String(saved.extra_lora_trigger || "") ||
+    String(d.char_lora || "") !== String(saved.char_lora || "") ||
+    Number(d.tile_denoise) !== Number(saved.tile_denoise === undefined ? 0.22 : saved.tile_denoise) ||
+    Number(d.tile_overlap) !== Number(saved.tile_overlap === undefined ? 192 : saved.tile_overlap) ||
+    Number(d.tile_feather) !== Number(saved.tile_feather === undefined ? 96 : saved.tile_feather) ||
+    Number(d.tile_irregularity) !== Number(saved.tile_irregularity === undefined ? 0.08 : saved.tile_irregularity) ||
+    Number(d.tile_steps) !== Number(saved.tile_steps === undefined ? 10 : saved.tile_steps) ||
+    Boolean(d.face_detail) !== Boolean(saved.face_detail) ||
+    Number(d.face_denoise) !== Number(saved.face_denoise) ||
+    String(d.unet_name || "") !== String(saved.unet_name || "") ||
+    String(d.te_name || "") !== String(saved.te_name || "") ||
+    String(d.vae_name || "") !== String(saved.vae_name || "") ||
+    String(d.prompt_prefix || "") !== String(saved.prompt_prefix || "");
+  const el = $("dirty");
+  if (el) el.textContent = changed ? "有未保存的改动（点「保存参数」才生效）" : "";
+}
+async function saveMode() {
+  const body = { modes: { [state.mode]: { ...state.draft } } };
+  try {
+    const data = await apiPost("page/settings/save", body);
+    if (data.modes) state.modes = data.modes;
+    state.modeDefaults = state.options.mode_defaults || state.modeDefaults;
+    renderModes();
+    markDirty();
+    toast("已保存，之后出图都用这套参数");
+  } catch (e) {
+    toast("保存失败：" + (e.message || e));
+  }
+}
+
+function fieldHint(f) {
+  return `<div class="hint">${f.hint || ""}</div>` + (f.recommend ? `<div class="rec">建议：${f.recommend}</div>` : "");
+}
+
+function renderParams() {
+  const grid = $("paramGrid");
+  grid.innerHTML = "";
+  const base = modeBaseOf(state.mode);
+  const fields = (state.options.fields || []).filter(
+    (f) =>
+      ["steps", "cfg", "sampler", "scheduler", "seed"].includes(f.key) &&
+      !(base === "anima" && f.key === "lora_strength")
+  );
+  fields.forEach((f) => {
+    const wrap = document.createElement("label");
+    wrap.className = "f";
+    let input = "";
+    if (f.type === "select") {
+      const opts = f.options === "samplers" ? state.options.samplers : state.options.schedulers;
+      const cur = f.key === "sampler" ? state.draft.sampler : state.draft.scheduler;
+      input = `<select id="p_${f.key}">${opts
+        .map((o) => `<option value="${o}"${o === cur ? " selected" : ""}>${o}</option>`)
+        .join("")}</select>`;
+    } else if (f.type === "number") {
+      const cur = state.draft[f.key] === undefined ? "" : state.draft[f.key];
+      input = `<input type="number" id="p_${f.key}" min="${f.min}" max="${f.max}" step="${f.step}" value="${cur}" />`;
+    } else {
+      input = `<input type="text" id="p_${f.key}" placeholder="" />`;
+    }
+    wrap.innerHTML = `<div class="lb">${f.label}</div>${input}${fieldHint(f)}`;
+    grid.appendChild(wrap);
+  });
+
+  $("p_steps").oninput = () => { state.draft.steps = Number($("p_steps").value) || 0; markDirty(); };
+  $("p_cfg").oninput = () => { state.draft.cfg = Number($("p_cfg").value) || 0; markDirty(); };
+  $("p_sampler").onchange = () => { state.draft.sampler = $("p_sampler").value; markDirty(); };
+  $("p_scheduler").onchange = () => { state.draft.scheduler = $("p_scheduler").value; markDirty(); };
+  $("p_seed").oninput = () => (state.params.seed = Number($("p_seed").value));
+  const negEl = $("negExtra");
+  if (negEl) {
+    negEl.value = state.params.negative_extra || negEl.value || "";
+    negEl.oninput = () => (state.params.negative_extra = negEl.value);
+  }
+
+  $("fixedInfo").textContent =
+    `checkpoint ${state.options.checkpoint} · LoRA ${state.options.lora} · 放大 ${state.options.upscale_model}\n` +
+    `锚定串：${state.options.anchor}\n负面词：${state.options.negative}`;
+}
+
+function syncParamInputs() {
+  const d = state.draft || {};
+  if ($("p_steps")) $("p_steps").value = d.steps === undefined ? "" : d.steps;
+  if ($("p_cfg")) $("p_cfg").value = d.cfg === undefined ? "" : d.cfg;
+  if ($("p_sampler")) $("p_sampler").value = d.sampler || "";
+  if ($("p_scheduler")) $("p_scheduler").value = d.scheduler || "";
+  if ($("p_lora_strength") && d.lora_strength !== undefined) $("p_lora_strength").value = d.lora_strength;
+}
+
+/* ---------------- 附加 LoRA ---------------- */
+function fillExtraLoraSelect() {
+  const sel = $("extraLoraSelect");
+  const loras = state.loras || [];
+  const cur = (state.draft && state.draft.extra_lora) || "";
+  sel.innerHTML = "";
+  if (!loras.length) {
+    const o = document.createElement("option");
+    o.value = "";
+    o.textContent = "（没读到 LoRA 列表）";
+    sel.appendChild(o);
+    return;
+  }
+  loras.forEach((name) => {
+    const o = document.createElement("option");
+    o.value = name;
+    o.textContent = name;
+    sel.appendChild(o);
+  });
+  if (cur && loras.includes(cur)) sel.value = cur;
+  else if (cur) {
+    const o = document.createElement("option");
+    o.value = cur;
+    o.textContent = cur + "（文件已不在）";
+    sel.appendChild(o);
+    sel.value = cur;
+  }
+}
+function charLoraList() {
+  const all = state.loras || [];
+  const picked = all.filter((n) => /^xy/i.test(n) || n.includes("角色") || n.includes("char"));
+  return picked.length ? picked : all;
+}
+
+function syncAnchorCard() {
+  const d = state.draft || {};
+  const on = d.anchor_enabled !== false;
+  const tg = $("tgAnchor");
+  if (tg) tg.checked = on;
+  const ta = $("anchorText");
+  if (ta) ta.value = d.anchor_identity || "";
+  const chip = $("anchorChip");
+  if (chip) chip.textContent = !on ? "已关闭" : (d.anchor_identity ? "自定义" : "默认");
+  const def = $("anchorDefault");
+  if (def) def.textContent = "内置默认：" + ((state.options && state.options.anchor_identity) || "");
+  const body = $("anchorText");
+  if (body) body.disabled = !on;
+}
+
+function syncCharLora() {
+  const d = state.draft || {};
+  const tg = $("tgCharLora");
+  if (tg) tg.checked = d.char_lora_enabled !== false;
+  const box = $("charLoraBox");
+  if (box) box.style.opacity = d.char_lora_enabled === false ? "0.45" : "1";
+  const sel = $("charLoraSelect");
+  if (!sel) return;
+  const list = charLoraList();
+  const cur = d.char_lora || (list.find((n) => /^xy_final/i.test(n)) || list[0] || "");
+  if (!list.length) {
+    sel.innerHTML = `<option value="">（没读到 LoRA，检查 ComfyUI/models/loras）</option>`;
+  } else {
+    const opts = list.slice();
+    if (cur && !opts.includes(cur)) opts.unshift(cur);
+    sel.innerHTML = opts.map((n) => `<option value="${n}"${n === cur ? " selected" : ""}>${n}</option>`).join("");
+  }
+  const w = $("charLoraWeight");
+  if (w) w.value = d.lora_strength === undefined ? 0.5 : d.lora_strength;
+  const chip = $("charLoraChip");
+  if (chip) chip.textContent = `${(d.char_lora || cur || "xy_final").replace(/\.safetensors$/, "")} @${d.lora_strength === undefined ? 0.5 : d.lora_strength}`;
+}
+
+function syncTileCard() {
+  const card = $("tileCard");
+  if (!card) return;
+  const isTile = String(state.draft.quality || "").endsWith("_tile");
+  card.hidden = !isTile;
+  const d = state.draft;
+  const set = (id, v) => { const el = $(id); if (el) el.value = v; };
+  set("tileDenoise", d.tile_denoise);
+  set("tileOverlap", d.tile_overlap);
+  set("tileFeather", d.tile_feather);
+  set("tileIrregularity", d.tile_irregularity);
+  set("tileSteps", d.tile_steps);
+  const chip = $("tileChip");
+  if (chip) {
+    chip.textContent = isTile ? ("1 张约 " + (String(d.quality).startsWith("4k") ? "9~10" : "4~5") + " 分钟") : "仅分块档生效";
+  }
+  const meta = $("tileMeta");
+  if (meta) meta.textContent = isTile ? "当前选的是分块档，这些参数会一起存进这套档位。" : "当前不是分块档，这些参数先记着，切到 2K/4K·分块重绘才用上。";
+}
+
+function syncFaceDetail() {
+  const d = state.draft || {};
+  const tg = $("tgFaceDetail");
+  if (tg) tg.checked = d.face_detail === true;
+  const dn = $("faceDenoise");
+  if (dn) dn.value = d.face_denoise === undefined ? 0.4 : d.face_denoise;
+  const th = $("faceThreshold");
+  if (th) th.value = d.face_bbox_threshold === undefined ? 0.5 : d.face_bbox_threshold;
+  const chip = $("faceChip");
+  if (chip) chip.textContent = d.face_detail ? `开 @${d.face_denoise === undefined ? 0.4 : d.face_denoise}` : "关";
+}
+
+function syncTraitBoost() {
+  const d = state.draft || {};
+  const tgt = $("tgNegOverride");
+  if (tgt) {
+    tgt.checked = !!d.negative_override;
+    const chip = $("negChip");
+    if (chip) chip.textContent = d.negative_override ? "覆盖内置" : "追加模式";
+  }
+  const tc = $("tgCharLora");
+  if (tc) tc.checked = d.char_lora_enabled !== false;
+  const el = $("tgTraitBoost");
+  if (el) el.checked = !!d.trait_boost;
+}
+
+function syncExtraLora() {
+  const d = state.draft || {};
+  const on = !!d.extra_lora;
+  $("tgExtraLora").checked = on;
+  $("extraLoraWeight").value = d.extra_lora_weight === undefined ? 0.5 : d.extra_lora_weight;
+  $("extraLoraTrigger").value = d.extra_lora_trigger || "";
+  $("extraChip").textContent = on ? `${d.extra_lora} @${d.extra_lora_weight}` : "不启用";
+  fillExtraLoraSelect();
+}
+
+
+/* ---------------- NSFW 构图助手（第三方节点桥接，仅控制台） ---------------- */
+const SPICE_FIELDS = [
+  ["scenes", "场景"],
+  ["poses", "动作"],
+  ["outfits", "服饰"],
+  ["moods", "情绪"],
+  ["camera", "运镜"],
+  ["angles", "机位"],
+  ["lights", "光源"],
+  ["light_types", "光线"],
+  ["lens_types", "镜头"],
+  ["focal", "焦距"],
+  ["tones", "色调"],
+  ["styles", "风格"],
+  ["effects", "特效镜头"],
+  ["filters", "镜头滤镜"],
+];
+let spiceLoaded = false;
+
+function fillSelect(el, values, def) {
+  if (!el) return;
+  el.innerHTML = (values || [])
+    .map((v) => `<option value="${v.replace(/"/g, "&quot;")}">${v}</option>`)
+    .join("");
+  if (def) el.value = def;
+}
+
+async function loadSpice() {
+  if (spiceLoaded) return;
+  const chip = $("spiceChip");
+  try {
+    const d = await apiGet("page/spice");
+    if (!d.available) {
+      if (chip) chip.textContent = "未安装";
+      $("spiceState").textContent = d.error || "第三方节点不可用";
+      spiceLoaded = true;
+      return;
+    }
+    const o = d.options || {};
+    const grid = $("spiceGrid");
+    grid.innerHTML = "";
+    const trig = document.createElement("label");
+    trig.className = "f";
+    trig.style.gridColumn = "span 3";
+    trig.innerHTML =
+      '<div class="lb">触发词（按住 Ctrl / ⌘ 多选）</div>' +
+      `<select id="spiceTriggers" multiple size="6" style="width:100%">${(o.triggers || [])
+        .map((v) => `<option value="${v.replace(/"/g, "&quot;")}">${v}</option>`)
+        .join("")}</select>`;
+    grid.appendChild(trig);
+    SPICE_FIELDS.forEach(([key, label]) => {
+      const wrap = document.createElement("label");
+      wrap.className = "f";
+      wrap.innerHTML = `<div class="lb">${label}</div><select id="spice_${key}"></select>`;
+      grid.appendChild(wrap);
+      fillSelect($("spice_" + key), o[key], "——");
+    });
+    fillSelect($("spiceRandom"), o.random_modes, "关闭");
+    fillSelect($("spiceQuality"), o.quality, "高质量");
+    fillSelect($("spiceNegPreset"), o.neg_presets, "标准负面提示词");
+    fillSelect($("spicePreset"), o.presets, "——");
+    if (chip) chip.textContent = "就绪";
+  } catch (e) {
+    if (chip) chip.textContent = "加载失败";
+    $("spiceState").textContent = e.message || String(e);
+  } finally {
+    spiceLoaded = true;
+  }
+}
+
+function spicePayload() {
+  const sel = $("spiceTriggers");
+  const triggers = sel ? Array.from(sel.selectedOptions).map((o) => o.value) : [];
+  const body = {
+    triggers,
+    random: $("spiceRandom").value,
+    quality: $("spiceQuality").value,
+    neg_presets: $("spiceNegPreset").value,
+    presets: $("spicePreset").value,
+    w_scene: Number($("spiceWScene").value || 1),
+    w_pose: Number($("spiceWPose").value || 1.5),
+    w_outfit: Number($("spiceWOutfit").value || 0.8),
+    w_mood: Number($("spiceWMood").value || 1.2),
+  };
+  SPICE_FIELDS.forEach(([key]) => {
+    const el = $("spice_" + key);
+    if (el) body[key] = el.value;
+  });
+  return body;
+}
+
+async function spiceCompose(fillNegative) {
+  const st = $("spiceState");
+  st.textContent = "拼接中…";
+  try {
+    const d = await apiPost("page/spice/compose", spicePayload());
+    if (!d.ok) throw new Error(d.error || "失败");
+    const pos = (d.positive || "").trim();
+    const neg = (d.negative || "").trim();
+    const dd = d.dedupe || {};
+    const dup = Number(fillNegative ? (dd.negative || 0) : (dd.positive || 0)) || 0;
+    const tip = dup > 0 ? ` · 已自动去重 ${dup} 项` : "";
+    if (fillNegative) {
+      const el = $("negExtra");
+      el.value = neg;
+      state.params.negative_extra = neg;
+      st.textContent = `负面词已填入（${neg.length} 字）${tip}`;
+    } else {
+      const el = $("prompt");
+      el.value = pos;
+      st.textContent = `已填入提示词（${pos.length} 字）${tip} · 可再手动改`;
+    }
+    $("spicePreview").textContent = fillNegative ? neg.slice(0, 300) : pos.slice(0, 300);
+  } catch (e) {
+    st.textContent = "失败：" + (e.message || e);
+  }
+}
+
+/* ---------------- 出图 ---------------- */
+async function doRender() {
+  if (state.busy) return;
+  const prompt = $("prompt").value.trim();
+  if (prompt.length < 4) {
+    toast("先写几个词，比如 1girl, night balcony");
+    return;
+  }
+  state.busy = true;
+  $("btnRender").disabled = true;
+  $("renderState").textContent = "出图中…（2K/4K 会更久）";
+  $("result").classList.remove("on");
+  const t0 = Date.now();
+  try {
+    const body = {
+      prompt,
+      mode: state.mode,
+      artist_custom: $("artistCustom").value.trim(),
+      seed: state.params.seed,
+      negative_extra: state.params.negative_extra,
+      negative_override: !!$("tgNegOverride").checked,
+      char_lora_enabled: !!$("tgCharLora").checked,
+      anchor_enabled: !!$("tgAnchor").checked,
+      anchor_identity: $("anchorText").value.trim(),
+      extra_lora: $("tgExtraLora").checked ? $("extraLoraSelect").value : "",
+      extra_lora_weight: Number($("extraLoraWeight").value || 0),
+      extra_lora_trigger: $("extraLoraTrigger").value.trim(),
+    };
+    const data = await apiPost("page/render", body);
+    const img = (data.images || [])[0];
+    if (!img) throw new Error("没拿到图");
+    $("resultImg").src = "page/image?rel=" + encodeURIComponent(img.rel);
+    $("resultMeta").textContent =
+      `${data.mode_label} · ${data.artist_label} · ${data.params.width}x${data.params.height} · ` +
+      `${data.params.steps} 步 · cfg ${data.params.cfg} · ${data.params.sampler}/${data.params.scheduler} · ` +
+      `seed ${data.params.seed} · ${data.elapsed}s`;
+    $("result").classList.add("on");
+    state.lastRel = img.rel;
+    const erow = $("exportRow");
+    if (erow) erow.hidden = false;
+    if ($("exportState")) $("exportState").textContent = "";
+    const extra = [];
+    if (data.boost_applied) extra.push("已自动加强鲸尾/鳍耳");
+    if ((data.warnings || []).length) extra.push(data.warnings[0]);
+    $("renderState").textContent = `完成，用时 ${data.elapsed}s（含排队）` + (extra.length ? " · " + extra.join(" · ") : "");
+    toast(extra.length ? extra.join("；") : "出图完成");
+    loadOverview();
+  } catch (e) {
+    $("renderState").textContent = "";
+    toast("出图失败：" + (e.message || e));
+  } finally {
+    state.busy = false;
+    $("btnRender").disabled = false;
+  }
+}
+
+function bind() {
+  document.querySelectorAll(".tab").forEach((b) => (b.onclick = () => setTabs(b.dataset.tab)));
+  $("aspect").onchange = () => { state.aspect = $("aspect").value; state.draft.aspect = state.aspect; markDirty(); };
+  $("quality").onchange = () => { state.quality = $("quality").value; state.draft.quality = state.quality; syncTileCard(); markDirty(); };
+  const pickMap = { animaUnet: "unet_name", animaTe: "te_name", animaVae: "vae_name" };
+  Object.keys(pickMap).forEach((id) => {
+    const el = $(id);
+    if (!el) return;
+    el.onchange = () => {
+      state.draft[pickMap[id]] = el.value;
+      syncBaseSections();
+      markDirty();
+    };
+  });
+  const pref = $("animaPrefix");
+  if (pref) pref.oninput = () => { state.draft.prompt_prefix = pref.value; markDirty(); };
+  const tgFace = $("tgFaceDetail");
+  if (tgFace) tgFace.onchange = () => { state.draft.face_detail = tgFace.checked; syncFaceDetail(); markDirty(); };
+  const faceDn = $("faceDenoise");
+  if (faceDn) faceDn.oninput = () => { state.draft.face_denoise = Number(faceDn.value); syncFaceDetail(); markDirty(); };
+  const traitEl = $("tgTraitBoost");
+  if (traitEl) traitEl.onchange = () => { state.draft.trait_boost = traitEl.checked; syncTraitBoost(); markDirty(); };
+  const tileInputs = { tileDenoise: "tile_denoise", tileOverlap: "tile_overlap", tileFeather: "tile_feather", tileIrregularity: "tile_irregularity", tileSteps: "tile_steps" };
+  Object.keys(tileInputs).forEach((id) => {
+    const el = $(id);
+    if (el) el.addEventListener("input", () => {
+      state.draft[tileInputs[id]] = Number(el.value);
+      markDirty();
+    });
+  });
+  const tileInputsDone = true;
+  const faceTh = $("faceThreshold");
+  if (faceTh) faceTh.oninput = () => { state.draft.face_bbox_threshold = Number(faceTh.value); syncFaceDetail(); markDirty(); };
+  const charSel = $("charLoraSelect");
+  if (charSel) charSel.onchange = () => { state.draft.char_lora = charSel.value; syncCharLora(); markDirty(); };
+  const charW = $("charLoraWeight");
+  if (charW) charW.oninput = () => { state.draft.lora_strength = Number(charW.value); syncCharLora(); markDirty(); };
+  $("btnRender").onclick = doRender;
+  async function doExport(kind, anchorRatio) {
+    if (!state.lastRel) { toast("先出一张图再导出"); return; }
+    const st = $("exportState");
+    if (st) st.textContent = "导出中…";
+    try {
+      const data = await apiPost("page/export", { filename: state.lastRel, kind: kind, anchor: anchorRatio });
+      if (st) st.textContent = `已导出 ${data.width}x${data.height} · ${data.kb} KB · 质量 ${data.quality}（${data.path.split("\\").pop()}）`;
+      toast("导出好了：" + data.width + "x" + data.height + "，" + data.kb + " KB");
+    } catch (err) {
+      if (st) st.textContent = "导出失败：" + err.message;
+      toast("导出失败：" + err.message);
+    }
+  }
+  const exportRow = $("exportRow");
+  if (exportRow) {
+    $("btnExportCover").onclick = () => doExport("qq_cover", 0);
+    $("btnExportShare").onclick = () => doExport("share", 0);
+  }
+
+  $("btnSaveMode").onclick = saveMode;
+  $("btnStop").onclick = async () => {
+    try {
+      const r = await apiPost("page/interrupt", {});
+      toast(r.message || "已请求中断");
+    } catch (e) {
+      toast("中断失败：" + (e.message || e));
+    }
+  };
+  $("btnSpiceFill").onclick = () => spiceCompose(false);
+  $("btnSpiceNeg").onclick = () => spiceCompose(true);
+  $("spiceCard").addEventListener("toggle", () => {
+    if ($("spiceCard").open) loadSpice();
+  });
+  $("btnAddArtist").onclick = () => {
+    mixStore().artists.push({ name: "", weight: 0.6 });
+    renderMix();
+    syncMix();
+    const inputs = document.querySelectorAll("#mixArtists .mixrow input[type=text]");
+    const last = inputs[inputs.length - 1];
+    if (last) last.focus();
+  };
+  $("btnMixReset").onclick = () => {
+    loadMixFromPreset(state.artist);
+    markDirty();
+    toast("已恢复该预设的默认配方");
+  };
+  $("mixTags").oninput = () => {
+    mixStore().tags = $("mixTags").value;
+    syncMix();
+  };
+  $("tgExtraLora").onchange = () => {
+    if ($("tgExtraLora").checked) {
+      const pick = $("extraLoraSelect").value || (state.loras || [])[0] || "";
+      state.draft.extra_lora = pick;
+      if (!state.draft.extra_lora) {
+        $("tgExtraLora").checked = false;
+        toast("没读到 LoRA 列表，先确认 ComfyUI 里 models/loras 有文件");
+      }
+    } else {
+      state.draft.extra_lora = "";
+    }
+    syncExtraLora();
+    markDirty();
+  };
+  $("extraLoraSelect").onchange = () => {
+    state.draft.extra_lora = $("extraLoraSelect").value;
+    if (state.draft.extra_lora) $("tgExtraLora").checked = true;
+    syncExtraLora();
+    markDirty();
+  };
+  $("extraLoraWeight").oninput = () => {
+    state.draft.extra_lora_weight = Number($("extraLoraWeight").value || 0);
+    syncExtraLora();
+    markDirty();
+  };
+  $("extraLoraTrigger").oninput = () => {
+    state.draft.extra_lora_trigger = $("extraLoraTrigger").value;
+    markDirty();
+  };
+  $("tgAnchor").onchange = () => {
+    state.draft.anchor_enabled = !!$("tgAnchor").checked;
+    syncAnchorCard();
+    markDirty();
+  };
+  $("anchorText").oninput = () => {
+    state.draft.anchor_identity = $("anchorText").value;
+    syncAnchorCard();
+    markDirty();
+  };
+  $("tgCharLora").onchange = () => {
+    state.draft.char_lora_enabled = !!$("tgCharLora").checked;
+    syncCharLora();
+    markDirty();
+  };
+  $("tgNegOverride").onchange = () => {
+    const on = !!$("tgNegOverride").checked;
+    state.params.negative_override = on;
+    const chip = $("negChip");
+    if (chip) chip.textContent = on ? "覆盖内置" : "追加模式";
+    if (on && !$("negExtra").value.trim()) {
+      toast("覆盖模式下这里空着 = 完全没有负面词，慎用");
+    }
+  };
+  $("artistCustom").oninput = () => {
+    $("mixPreview").textContent = $("artistCustom").value.trim() || "（空，等于不叠画师串）";
+    if (state.draft) state.draft.artist_custom = $("artistCustom").value.trim();
+    markDirty();
+  };
+  $("btnSavePreset").onclick = async () => {
+    try {
+      const data = await apiPost("page/presets/save", {
+        name: $("presetName").value,
+        artist: $("artistCustom").value,
+      });
+      state.options.presets = data.presets || [];
+      $("presetName").value = "";
+      renderMyPresets();
+      toast("已保存预设");
+    } catch (e) {
+      toast("保存失败：" + (e.message || e));
+    }
+  };
+  $("btnSaveSettings").onclick = saveSettings;
+}
+
+/* ---------------- 画廊 / 设置 ---------------- */
+async function loadGallery() {
+  try {
+    const data = await apiGet("page/gallery", { limit: 24 });
+    const box = $("gal");
+    box.innerHTML = "";
+    (data.items || []).forEach((it) => {
+      const d = document.createElement("div");
+      d.className = "shot";
+      d.innerHTML = `<img src="page/image?rel=${encodeURIComponent(it.rel)}" alt="" />
+        <div class="cap">${it.mode_label || it.style_label || ""} · ${it.artist_label || ""}<br/>${it.width}x${it.height} · ${it.elapsed || "?"}s</div>`;
+      d.onclick = () => {
+        $("resultImg").src = "page/image?rel=" + encodeURIComponent(it.rel);
+        $("resultMeta").textContent = `${it.ts} · ${it.prompt || ""}`;
+        $("result").classList.add("on");
+        setTabs("make");
+      };
+      box.appendChild(d);
+    });
+    $("galMeta").textContent = `共 ${(data.items || []).length} 张`;
+  } catch (e) {
+    toast("画廊加载失败：" + (e.message || e));
+  }
+}
+
+async function loadSettingsTab() {
+  const s = state.settings || {};
+  $("comfyUrl").value = s.comfy_base_url || "";
+  $("comfyOutput").value = s.comfy_output_dir || "";
+  $("timeout").value = s.timeout || 300;
+  $("tgEnable").checked = !!s.enable;
+  $("tgAdmin").checked = !!s.admin_only;
+  $("tgSend").checked = !!s.send_images;
+  $("tgHerDraw").checked = !!s.her_draw_via_atelier;
+  const dm = $("defMode");
+  dm.innerHTML = modeList().map((m) => `<option value="${m.key}">${m.label}</option>`).join("");
+  dm.value = s.default_mode || "refined";
+  const da = $("defArtist");
+  da.innerHTML =
+    `<option value="">跟随档位默认</option>` +
+    (state.options.artists || []).map((a) => `<option value="${a.key}">${a.label}</option>`).join("");
+  da.value = s.default_artist || "";
+}
+
+async function saveSettings() {
+  try {
+    const data = await apiPost("page/settings/save", {
+      enable: $("tgEnable").checked,
+      admin_only: $("tgAdmin").checked,
+      send_images: $("tgSend").checked,
+      her_draw_via_atelier: $("tgHerDraw").checked,
+      comfy_base_url: $("comfyUrl").value.trim(),
+    comfy_output_dir: $("comfyOutput").value.trim(),
+      timeout: Number($("timeout").value) || 300,
+      default_mode: $("defMode").value,
+      default_artist: $("defArtist").value,
+    });
+    state.settings = data.settings || state.settings;
+    $("saveState").textContent = "已保存";
+    toast("设置已保存");
+    loadOverview();
+  } catch (e) {
+    toast("保存失败：" + (e.message || e));
+  }
+}
+
+async function loadOverview() {
+  try {
+    const data = await apiGet("page/overview");
+    state.settings = data.settings || {};
+    const h = data.health || {};
+    $("chipComfy").textContent = h.up ? "ComfyUI 在线" : "ComfyUI 离线";
+    $("chipComfy").className = "chip " + (h.up ? "ok" : "bad");
+    $("chipGpu").textContent = (h.device || "显卡未知").replace(/^cuda:\d+\s*/, "");
+    $("chipCount").textContent = `已画 ${(data.stats || {}).total || 0} 张`;
+    const upOk = (data.upscalers || []).includes("4x-UltraSharp.pth");
+    $("chipUp").textContent = upOk ? "2K/4K 可用" : "缺放大模型";
+    $("chipUp").className = "chip " + (upOk ? "ok" : "bad");
+    $("stVersion").textContent = data.version || "-";
+    $("stComfy").textContent = h.up ? `${h.base_url} · v${h.version}` : h.error || "离线";
+    $("stGpu").textContent = h.device || "-";
+    $("stCkpt").textContent = (data.checkpoints || []).join(", ") || "-";
+    $("stUp").textContent = (data.upscalers || []).join(", ") || "（空）";
+    $("stTotal").textContent = ((data.stats || {}).total || 0) + " 张";
+    $("stAvg").textContent = ((data.stats || {}).avg_elapsed || 0) + " 秒";
+    state.options.presets = data.presets || state.options.presets || [];
+    renderMyPresets();
+  } catch (e) {
+    $("chipComfy").textContent = "后端异常";
+    $("chipComfy").className = "chip bad";
+  }
+}
+
+async function boot() {
+  try {
+    await (bridge.ready ? bridge.ready() : Promise.resolve());
+  } catch (e) {}
+  try {
+    const opts = await apiGet("page/options");
+    state.options = opts;
+    state.settings = opts.settings || {};
+    state.mode = state.settings.default_mode || "refined";
+    state.artist = state.settings.default_artist || "none";
+    state.modes = opts.modes || {};
+    state.modeDefaults = opts.mode_defaults || {};
+    state.loras = opts.loras || [];
+    state.unets = opts.unets || [];
+    state.textEncoders = opts.text_encoders || [];
+    state.vaes = opts.vaes || [];
+    loadDraft(state.mode);
+    renderModes();
+    renderArtists();
+    loadMixFromPreset(state.artist);
+    renderSelects();
+    renderParams();
+    bind();
+    await loadOverview();
+  } catch (e) {
+    toast("加载失败：" + (e.message || e));
+  }
+}
+boot();
+</script>
+</body>
+</html>

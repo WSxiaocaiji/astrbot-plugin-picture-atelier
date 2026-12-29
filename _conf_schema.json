@@ -1,0 +1,66 @@
+{
+  "enable": {
+    "description": "启用画师（关掉后所有 picture_* 工具直接拒绝）",
+    "type": "bool",
+    "default": true
+  },
+  "admin_only": {
+    "description": "仅管理员可用（防止别人让她画图）",
+    "type": "bool",
+    "default": false
+  },
+  "send_images": {
+    "description": "出图后把图片发到聊天里",
+    "type": "bool",
+    "default": true
+  },
+  "comfy_base_url": {
+    "description": "ComfyUI 地址（本地默认 http://127.0.0.1:8188）",
+    "type": "string",
+    "default": "http://127.0.0.1:8188"
+  },
+  "comfy_output_dir": {
+    "type": "string",
+    "description": "ComfyUI output 目录（用于导出她原生画的作品）",
+    "hint": "留空则用 D:\\ComfyUI\\ComfyUI_windows_portable\\ComfyUI\\output",
+    "default": ""
+  },
+  "timeout": {
+    "description": "单张出图最长等待秒数（4K 建议 600 以上）",
+    "type": "int",
+    "default": 300
+  },
+  "default_mode": {
+    "description": "默认档位：refined 精致档 / comfort 现役档（跟她平时一致）",
+    "type": "string",
+    "default": "refined",
+    "options": [
+      "refined",
+      "comfort"
+    ]
+  },
+  "default_artist": {
+    "description": "默认画师串：none / ethereal / crystal / soft / poster，留空表示跟随档位默认",
+    "type": "string",
+    "default": "",
+    "options": [
+      "",
+      "none",
+      "ethereal",
+      "crystal",
+      "soft",
+      "poster"
+    ]
+  },
+  "her_draw_via_atelier": {
+    "type": "bool",
+    "description": "让她的画图统一走本插件（关=只影响控制台出图）",
+    "hint": "打开后每轮给她加一句：画图一律调用 picture_render。关着时她的旧 image_generation 与本插件互不影响。",
+    "default": false
+  },
+  "async_render": {
+    "description": "后台出图（开=先回话，画好再发图；关=等图出来才回话）",
+    "type": "bool",
+    "default": true
+  }
+}
